@@ -64,6 +64,25 @@ sudo dnf5 install -y bash zsh git stow neovim tmux curl
 sudo dnf5 copr enable -y scottames/ghostty && sudo dnf5 install -y ghostty
 ```
 
+### Automated installation
+
+The installer supports Debian, Ubuntu, Linux Mint, and Fedora. It installs the
+documented command-line tools, shell frameworks, and Stow packages. Ghostty is
+optional because it requires a third-party package source:
+
+```bash
+git clone --recurse-submodules https://github.com/soydanielhidalgo/.dotfiles.git ~/.dotfiles
+~/.dotfiles/install.sh
+
+# Include Ghostty
+~/.dotfiles/install.sh --with-ghostty
+```
+
+The installer does not change your login shell, adopt or overwrite existing
+files, or remove Git history. Stow reports any file conflicts; resolve them
+before rerunning the installer. Tmux and Neovim plugins are installed
+interactively as described below.
+
 ## :computer: Manual installation guide
 
 Follow these terminal commands to deploy the configuration to your `$HOME` and XDG Base Directories.
