@@ -182,4 +182,6 @@ eval "$(oh-my-posh init bash --config $XDG_CONFIG_HOME/ohmyposh/catppuccin.omp.j
 
 # Loads ble.sh for syntax highlighting and auto-suggestions
 # Docs: https://github.com/akinomyoga/ble.sh/wiki
-[[ $- == *i* ]] && source ~/.local/share/blesh/ble.sh
+if [[ $- == *i* && -r "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" ]]; then
+  source "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh"
+fi
