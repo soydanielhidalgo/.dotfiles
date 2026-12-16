@@ -88,7 +88,7 @@ chsh --shell /bin/zsh $(whoami)
 It is essential to use the `--recurse-submodules` flag to automatically pull others sources, like all Zsh plugins and other tools managed as Git submodules:
 
 ```bash
-git clone --recurse-submodules https://github.com/soy-daniel-hidalgo/.dotfiles.git ~/.dotfiles
+git clone --recurse-submodules https://github.com/soydanielhidalgo/.dotfiles.git ~/.dotfiles
 ```
 
 > [!NOTE]
@@ -184,14 +184,8 @@ source out/ble.sh
 rm -r ~/ble.sh
 ```
 
-> [!WARNING]
-> If you won't install **ble.sh**, you must manually remove the following lines from `~/.bashrc` or `~/.dotfiles/bash/.bashrc` to avoid problems:
-
-```bash
-# Loads ble.sh for syntax highlighting and auto-suggestions
-# Docs: https://github.com/akinomyoga/ble.sh/wiki
-[[ $- == *i* ]] && source ~/.local/share/blesh/ble.sh
-``` 
+> [!NOTE]
+> The Bash configuration loads ble.sh only when it is installed at `$XDG_DATA_HOME/blesh/ble.sh` (normally `~/.local/share/blesh/ble.sh`). It is safe to skip ble.sh without editing `.bashrc`.
 
 ### Step 8: Deploy configurations with GNU Stow
 
