@@ -253,7 +253,7 @@ Run `nvim` to launch Neovim and trigger the automatic plugin installation via `l
 
 3. **Finish:** Wait until all plugins show a green checkmark, then press `q` to close Lazy and start using Neovim.
 
-## :open_file_folder: Repository structure & highlights
+## :open_file_folder: Repository structure & overview
 
 ```text
 ~/.dotfiles/
@@ -263,8 +263,8 @@ Run `nvim` to launch Neovim and trigger the automatic plugin installation via `l
 ├── eza/                   # Custom themes for modern ls experience
 ├── fastfetch/             # System information display configuration & custom logo
 ├── ghostty/               # Ghostty simple configuration
-├── git-delta/             # Delta syntax-highlighting pager config for Git
 ├── git/                   # Global git user config & .gitignore_global
+├── git-delta/             # Delta syntax-highlighting pager config for Git
 ├── lazygit/               # Lazygit keybindings, integrations & themes
 ├── nvim/                  # Neovim IDE configuration based on LazyVim
 ├── ohmyposh/              # Custom prompt themes & engine configs
@@ -275,6 +275,7 @@ Run `nvim` to launch Neovim and trigger the automatic plugin installation via `l
 ├── .gitignore             # Files ignored by git tracking
 ├── .gitmodules            # Submodule bindings for external tools & plugins
 ├── .stow-local-ignore     # Prevents non-dotfile patterns from symlinking
+├── .install.sh            # Automated setup script for a seamless onboarding experience
 ├── LICENSE                # Open-source MIT License
 └── README.md              # Repository documentation & setup guide — You are here \(•◡•)/
 ```
