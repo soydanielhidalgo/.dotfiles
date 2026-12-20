@@ -153,6 +153,17 @@ Install a collection of terminal user interfaces (TUI) and command-line utilitie
 # Install the shell utilities
 sudo apt install -y batcat eza fd-find fzf jq ripgrep zoxide
 
+# Download supported packages for GitHub's CLI to run
+(type -p wget >/dev/null || (sudo apt update && sudo apt install wget -y)) \
+	&& sudo mkdir -p -m 755 /etc/apt/keyrings \
+	&& out=$(mktemp) && wget -nv -O$out https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+	&& cat $out | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+	&& sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+	&& sudo mkdir -p -m 755 /etc/apt/sources.list.d \
+	&& echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+	&& sudo apt update \
+	&& sudo apt install gh -y
+
 # Install the latest release of git-delta
 ARCH=$(dpkg --print-architecture) && \
 URL=$(curl -s https://api.github.com/repos/dandavison/delta/releases/latest | grep "browser_download_url.*git-delta_.*_${ARCH}\.deb" | cut -d : -f 2,3 | tr -d \") && \
@@ -176,6 +187,11 @@ sudo dnf5 install -y bat eza fd-find fzf git-delta jq ripgrep zoxide
 
 # Install the available terminal user interfaces (TUI)
 sudo dnf5 install btop cava fastfetch
+
+# Install GitHub's official CLI
+sudo dnf install dnf5-plugins
+sudo dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo
+sudo dnf install gh
 
 # Install lazygit from the COPR repository
 sudo dnf5 copr enable -y atim/lazygit && sudo dnf5 install -y lazygit
