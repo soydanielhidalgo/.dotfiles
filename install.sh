@@ -76,7 +76,7 @@ if [[ "$distribution" == fedora ]]; then
 
   as_root "$package_manager" install -y "$package_manager_plugins"
 
-  as_root "$package_manager" config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo
+  as_root "$package_manager" config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo --overwrite
 
   as_root "$package_manager" install -y bash zsh git stow neovim tmux curl gh make \
     bat eza fd-find fzf git-delta jq ripgrep zoxide btop cava fastfetch
