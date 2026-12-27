@@ -23,7 +23,7 @@ The configurations are modularly managed using [**GNU Stow**](https://www.gnu.or
 
 * **Out-of-the-Box Setup:** Minimal configuration required to get up and running.
 * **Minimalist & Aesthetic:** Stays close to sensible defaults while keeping a cohesive visual style.
-* **XDG Compliant:** It means configuration resides inside directories like `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` (typically `~/.config` and `~/.local/share`) rather than cluttering `~`.
+* **XDG Compliant:** Configurations reside inside directories like `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` (typically `~/.config` and `~/.local/share`) rather than cluttering `~`.
 * **Modular Structure:** Managed effortlessly using GNU Stow for simple symlinking.
 
 ---
@@ -32,13 +32,13 @@ The configurations are modularly managed using [**GNU Stow**](https://www.gnu.or
 
 Before deploying these dotfiles onto a new system, ensure you have the following core packages and tools installed on your GNU/Linux distribution:
 
-* **Bash:** As the primary shell.
+* **Bash:** Primary shell.
 * **Zsh:** Secondary shell with enhanced auto-completion capabilities.
 * **Git:** To clone the repository and manage submodules.
 * **GNU Stow:** Manages symlinks from `~/.dotfiles` to `$HOME`, keeping configurations modular and separated.
-* **Neovim:** Hyperextensible Vim-based text editor serving as the primary IDE, powered by [LazyVim](https://www.lazyvim.org/) and integrated with [Lazygit](https://github.com/jesseduffield/lazygit).
+* **Neovim:** Hyperextensible Vim-based text editor serving as the primary IDE, based on [LazyVim](https://www.lazyvim.org/) and optionally integrated with [Lazygit](https://github.com/jesseduffield/lazygit).
 * **Tmux:** Terminal multiplexer to manage multiple sessions and windows from a single screen. Extended via [TPM](https://github.com/tmux-plugins/tpm) (Tmux Plugin Manager).
-* **Curl:** Command-line tool to download scripts and binaries like Oh My Zsh.
+* **Curl:** Command-line tool to download scripts and binaries.
 * **Ghostty:** Terminal emulator that works out of the box with minimal configuration required. It features JetBrains Mono as its default font with built-in Nerd Font symbols, along with support for true color and undercurls.
 
 > [!CAUTION]
@@ -69,16 +69,20 @@ sudo dnf5 copr enable -y scottames/ghostty && sudo dnf5 install -y ghostty
 The installer supports Debian, Ubuntu, Linux Mint, and Fedora. It installs the documented command-line tools, shell frameworks, and Stow packages. Ghostty is optional because it requires a third-party package source:
 
 ```bash
+# Clone the repository and pull Git submodules
 git clone --recurse-submodules https://github.com/soydanielhidalgo/.dotfiles.git ~/.dotfiles
 
 # Allow the installer to run
 chmod +x ~/.dotfiles/install.sh
 
+# Run the installer
+~/.dotfiles/install.sh
+
 # Include Ghostty
 ~/.dotfiles/install.sh --with-ghostty
 ```
-
-The installer does not change your login shell, adopt or overwrite existing files, or remove Git history. Stow reports any file conflicts; resolve them before rerunning the installer. Tmux and Neovim plugins are installed interactively as described below.
+> [!IMPORTANT]
+> The installer does not change your login shell, adopt or overwrite existing files, or remove Git history. Stow reports any file conflicts; resolve them before rerunning the installer. Tmux and Neovim plugins are installed interactively as described below.
 
 ## :computer: Manual installation guide
 
@@ -101,7 +105,7 @@ chsh --shell /bin/zsh $(whoami)
 
 ### Step 1: Clone the repository (with submodules)
 
-It is essential to use the `--recurse-submodules` flag to automatically pull others sources, like all Zsh plugins and other tools managed as Git submodules:
+It is essential to use the `--recurse-submodules` flag to automatically pull other sources, such as Zsh plugins and tools managed as Git submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/soydanielhidalgo/.dotfiles.git ~/.dotfiles
@@ -117,11 +121,14 @@ git submodule update --init --recursive
 
 ### Step 2: Create base directories
 
-Create the essential base directories in your `$HOME` folder before running Stow. This ensures Stow symlinks individual configuration files rather than entire directories:
+Create the essential base directories in your `$HOME` folder before running Stow:
 
 ```bash
 mkdir -p ~/.config ~/.local/bin ~/.local/share
 ```
+
+> [!NOTE]
+> Creating these base directories keeps top-level folders tidy, though GNU Stow will still symlink individual subdirectories (such as `~/.config/nvim`) unless those target directories already exist.
 
 ### Step 3: Install Oh My Zsh
 
@@ -177,6 +184,9 @@ sudo apt install -y btop cava fastfetch lazygit
 curl -fsSL https://yazi-rs.github.io/builds/yazi-keyring.gpg | sudo tee /usr/share/keyrings/yazi-keyring.gpg >/dev/null && \
 echo 'deb [signed-by=/usr/share/keyrings/yazi-keyring.gpg] https://yazi-rs.github.io/builds/ stable main' | sudo tee /etc/apt/sources.list.d/yazi.list >/dev/null && \
 sudo apt update && sudo apt install -y yazi
+
+# Install cliamp TUI music player from source
+curl -fsSL https://cliamp.stream/install.sh | sh
 ```
 
 * **Fedora:**
@@ -185,24 +195,27 @@ sudo apt update && sudo apt install -y yazi
 # Install the shell utilities
 sudo dnf5 install -y bat eza fd-find fzf git-delta jq ripgrep zoxide
 
-# Install the available terminal user interfaces (TUI)
-sudo dnf5 install btop cava fastfetch
+# Install the terminal user interfaces (TUI)
+sudo dnf5 install -y btop cava fastfetch
 
 # Install GitHub's official CLI
-sudo dnf install dnf5-plugins
-sudo dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo
-sudo dnf install gh
+sudo dnf5 install -y dnf5-plugins
+sudo dnf5 config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo
+sudo dnf5 install -y gh
 
 # Install lazygit from the COPR repository
 sudo dnf5 copr enable -y atim/lazygit && sudo dnf5 install -y lazygit
 
 # Install yazi from the COPR repository
-sudo dnf copr enable -y lihaohong/yazi && sudo dnf install -y yazi
+sudo dnf5 copr enable -y lihaohong/yazi && sudo dnf5 install -y yazi
+
+# Install cliamp TUI music player from source
+curl -fsSL https://cliamp.stream/install.sh | sh
 ```
 
 ### Step 7 (Optional): Install ble.sh on Bash
 
-Bash Line Editor, better known as [ble.sh](https://github.com/akinomyoga/ble.sh) is a command line editor which replaces the default GNU Readline. Provides features like syntax highlighting and enhanced auto-completion for Bash. If you opt to install it, run the following commands:
+Bash Line Editor, better known as [ble.sh](https://github.com/akinomyoga/ble.sh), is a command-line editor that replaces the default GNU Readline. It provides features such as syntax highlighting and enhanced auto-completion for Bash. If you opt to install it, run the following commands:
 
 ```bash
 git clone --recursive https://github.com/akinomyoga/ble.sh.git ~/ble.sh
@@ -217,7 +230,7 @@ rm -r ~/ble.sh
 ```
 
 > [!NOTE]
-> The Bash configuration loads ble.sh only when it is installed at `$XDG_DATA_HOME/blesh/ble.sh` (normally `~/.local/share/blesh/ble.sh`). It is safe to skip ble.sh without editing `.bashrc`.
+> The Bash configuration loads ble.sh only when it is installed at `$XDG_DATA_HOME/blesh/ble.sh` (normally `~/.local/share/blesh/ble.sh`). Make sure `XDG_DATA_HOME` is exported in your Bash environment if using a custom path. It is safe to skip ble.sh without editing `.bashrc`.
 
 ### Step 8: Deploy configurations with GNU Stow
 
@@ -227,17 +240,20 @@ Navigate to the `~/.dotfiles` directory and apply only the packages you need usi
 cd ~/.dotfiles
 
 # apply all configurations
-stow bash btop cava eza fastfetch ghostty git-delta git lazygit nvim ohmyposh shellscripts tmux yazi zsh --adopt
+stow bash btop cava eza fastfetch ghostty git-delta git lazygit nvim ohmyposh shellscripts tmux yazi zsh
 ```
 
-> [!IMPORTANT]
+> [!WARNING]
+> Passing `--adopt` to `stow` will move existing files from `$HOME` into this repository and may overwrite your tracked dotfiles with local changes. Only use `--adopt` intentionally after reviewing conflicts.
+
+> [!NOTE]
 > If you ever want to remove a symlinked package, simply run `stow -D <package_name>`.
 
 ### Step 9: Environment variables & repository cleanup
 
 1. **Zsh:** Ensure `~/.zshenv` sets the correct `ZDOTDIR` path if it is not already configured globally.
 
-2. **Remove Git history:** To detach this setup from the source repository and start a fresh history, delete the `.git` folder:
+2. **Remove Git history (optional):** Only detach this setup from the source repository if you are not relying on active Git submodules. Deleting `.git` removes submodule metadata:
 
 ```bash
 rm -rf ~/.dotfiles/.git
@@ -257,7 +273,7 @@ tmux source ~/.config/tmux/tmux.conf
 
 2. Inside Tmux, press `prefix + I` (capital **I**) to install the plugins.
 
-Once completed, TPM will clone the plugins into `~/.config/tmux/plugins/` and automatically source them. Just reload your Tmux session for the changes to take effect.
+Once completed, TPM will clone the plugins into `~/.config/tmux/plugins/` and automatically source them. Reload your Tmux session for the changes to take effect.
 
 ### Step 11: Enter Neovim to install plugins
 
@@ -291,9 +307,9 @@ Run `nvim` to launch Neovim and trigger the automatic plugin installation via `l
 ├── .gitignore             # Files ignored by git tracking
 ├── .gitmodules            # Submodule bindings for external tools & plugins
 ├── .stow-local-ignore     # Prevents non-dotfile patterns from symlinking
-├── .install.sh            # Automated setup script for a seamless onboarding experience
+├── install.sh             # Automated setup script for a seamless onboarding experience
 ├── LICENSE                # Open-source MIT License
-└── README.md              # Repository documentation & setup guide — You are here \(•◡•)/
+└── README.md              # Repository documentation & setup guide — You are here (•◡•)
 ```
 
 ## :page_facing_up: License
