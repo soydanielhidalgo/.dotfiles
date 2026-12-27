@@ -24,8 +24,31 @@ Usage: install.sh [--with-ghostty] [--help]
 
 Install this dotfiles setup on Debian, Ubuntu, Linux Mint or Fedora.
 Ghostty is optional because its installation uses a third-party package source.
+Existing framework directories (~/.oh-my-zsh, ~/.oh-my-bash) are kept as-is.
 The installer does not change your login shell, adopt existing files, or delete repository history.
 EOF
+}
+
+log_error() {
+  printf '\e[1;31m%s\e[0m %s\n' "$1" "$2" >&2
+}
+
+log_warn() {
+  printf '\e[33m%s\e[0m\n' "$1" >&2
+}
+
+log_info() {
+  printf '\e[1;34m%s\e[0m %s\n' "$1" "$2"
+}
+
+run_remote_script() {
+  local url="$1"
+  local runner="$2"
+  local tmp_script
+  tmp_script="$(mktemp)"
+  TMP_FILES+=("$tmp_script")
+  curl -fsSL "$url" -o "$tmp_script"
+  "$runner" "$tmp_script"
 }
 
 for argument in "$@"; do
@@ -36,7 +59,7 @@ for argument in "$@"; do
     exit 0
     ;;
   *)
-    printf '\e[1;31mUnknown option:\e[0m %s\n' "$argument" >&2
+    log_error "Unknown option:" "$argument"
     usage >&2
     exit 2
     ;;
@@ -48,12 +71,12 @@ if [[ ${EUID} -eq 0 ]]; then
 elif command -v sudo >/dev/null 2>&1; then
   as_root() { sudo "$@"; }
 else
-  printf '\e[33mThis installer needs root privileges or sudo to install packages.\e[0m\n' >&2
+  log_warn "This installer needs root privileges or sudo to install packages."
   exit 1
 fi
 
 if [[ ! -r /etc/os-release ]]; then
-  printf '\e[33mCannot identify this Linux distribution (/etc/os-release missing).\e[0m\n' >&2
+  log_warn "Cannot identify this Linux distribution (/etc/os-release missing)."
   exit 1
 fi
 
@@ -61,7 +84,7 @@ fi
 source /etc/os-release
 distribution="${ID:-}"
 if [[ "$distribution" != debian && "$distribution" != ubuntu && "$distribution" != linuxmint && "$distribution" != fedora ]]; then
-  printf '\e[1;31mUnsupported distribution:\e[0m %s\n' "${distribution:-unknown}" >&2
+  log_error "Unsupported distribution:" "${distribution:-unknown}"
   exit 1
 fi
 
@@ -75,7 +98,6 @@ if [[ "$distribution" == fedora ]]; then
   fi
 
   as_root "$package_manager" install -y "$package_manager_plugins"
-
   as_root "$package_manager" config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo --overwrite
 
   as_root "$package_manager" install -y bash zsh git stow neovim tmux curl gh make \
@@ -84,6 +106,9 @@ if [[ "$distribution" == fedora ]]; then
   as_root "$package_manager" copr enable -y atim/lazygit
   as_root "$package_manager" copr enable -y lihaohong/yazi
   as_root "$package_manager" install -y lazygit yazi
+
+  # cliamp installer runs as current user (adjust to as_root if system-wide install is required)
+  run_remote_script "https://cliamp.stream/install.sh" sh
 
   if [[ "$with_ghostty" == true ]]; then
     as_root "$package_manager" copr enable -y scottames/ghostty
@@ -102,8 +127,6 @@ else
   printf 'deb [arch=%s signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
     "$(dpkg --print-architecture)" |
     as_root tee /etc/apt/sources.list.d/github-cli.list >/dev/null
-  as_root apt-get update
-  as_root apt-get install -y gh
 
   yazi_key_file="$(mktemp)"
   TMP_FILES+=("$yazi_key_file")
@@ -112,17 +135,19 @@ else
   printf '%s\n' \
     'deb [signed-by=/usr/share/keyrings/yazi-keyring.gpg] https://yazi-rs.github.io/builds/ stable main' |
     as_root tee /etc/apt/sources.list.d/yazi.list >/dev/null
+
+  # Single apt-get update after adding both third-party repositories
   as_root apt-get update
-  as_root apt-get install -y yazi
+  as_root apt-get install -y gh yazi
+
+  # cliamp installer runs as current user (adjust to as_root if system-wide install is required)
+  run_remote_script "https://cliamp.stream/install.sh" sh
 
   if [[ "$with_ghostty" == true ]]; then
     if ! command -v ghostty >/dev/null 2>&1; then
-      ghostty_installer="$(mktemp)"
-      TMP_FILES+=("$ghostty_installer")
-      curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh -o "$ghostty_installer"
-      bash "$ghostty_installer"
+      run_remote_script "https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh" bash
     else
-      printf '\e[1;34mGhostty is already installed, skipping third-party installer.\e[0m\n'
+      log_info "Ghostty is already installed," "skipping third-party installer."
     fi
   fi
 fi
@@ -135,7 +160,7 @@ else
   if [[ ! -d "$dotfiles_dir/.git" ]]; then
     if [[ -e "$dotfiles_dir" && ! -d "$dotfiles_dir" ]] ||
       [[ -d "$dotfiles_dir" && -n "$(ls -A "$dotfiles_dir")" ]]; then
-      printf '\e[1;34mRefusing to clone into non-empty directory:\e[0m %s\n' "$dotfiles_dir" >&2
+      log_error "Refusing to clone into non-empty directory:" "$dotfiles_dir"
       exit 1
     fi
     git clone --recurse-submodules "$REPOSITORY_URL" "$dotfiles_dir"
@@ -143,8 +168,15 @@ else
 fi
 
 if [[ ! -f "$dotfiles_dir/README.md" || ! -f "$dotfiles_dir/.gitmodules" ]]; then
-  printf '\e[1;34mNot a dotfiles checkout:\e[0m %s\n' "$dotfiles_dir" >&2
+  log_error "Not a dotfiles checkout:" "$dotfiles_dir"
   exit 1
+fi
+
+# Verify origin remote when an existing git checkout is reused
+if current_remote="$(git -C "$dotfiles_dir" remote get-url origin 2>/dev/null)"; then
+  if [[ "$current_remote" != "$REPOSITORY_URL" ]]; then
+    log_warn "Warning: existing checkout origin ($current_remote) differs from $REPOSITORY_URL."
+  fi
 fi
 
 git -C "$dotfiles_dir" submodule update --init --recursive
@@ -154,9 +186,9 @@ install_framework() {
   local repository="$2"
 
   if [[ -d "$destination" ]]; then
-    printf '\e[1;34mKeeping existing framework:\e[0m %s\n' "$destination"
+    log_info "Keeping existing framework:" "$destination"
   else
-    git clone "$repository" "$destination"
+    git clone --depth 1 "$repository" "$destination"
   fi
 }
 
@@ -164,15 +196,12 @@ install_framework "$HOME/.oh-my-zsh" https://github.com/ohmyzsh/ohmyzsh.git
 install_framework "$HOME/.oh-my-bash" https://github.com/ohmybash/oh-my-bash.git
 
 if ! command -v oh-my-posh >/dev/null 2>&1; then
-  omp_installer="$(mktemp)"
-  TMP_FILES+=("$omp_installer")
-  curl -fsSL https://ohmyposh.dev/install.sh -o "$omp_installer"
-  bash "$omp_installer"
+  run_remote_script "https://ohmyposh.dev/install.sh" bash
 fi
 
 mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share"
 if ! stow -d "$dotfiles_dir" -t "$HOME" "${STOW_PACKAGES[@]}"; then
-  printf '\e[1;31mStow could not link every package.\e[0m Resolve the reported file conflicts and rerun install.sh.\n' >&2
+  log_error "Stow could not link every package." "Resolve the reported file conflicts and rerun install.sh."
   exit 1
 fi
 
